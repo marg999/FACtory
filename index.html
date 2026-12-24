@@ -5,13 +5,15 @@
 <title>FACtory</title>
 <meta name="claude:search" content="Jeu idle en 3D isométrique où l'on gère une université. On touche les salles pour les améliorer, on construit la bibliothèque, le labo ou le BDE, on recrute une équipe à collectionner, on décore le campus, on change les saisons, on joue à des mini-jeux et on regarde les étudiants circuler. Tycoon, jeu de gestion de campus pour téléphone et tablette, en français.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#5aa9ff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FACtory">
+<meta name="theme-color" content="#5aa9ff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FACtory">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icone-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
 <style>
 :root{--ink:#1d2b4a;--soft:#50607f;--red:#e8483f;--yel:#ffc93c;--teal:#12807f;--card:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#58b7ee,#bfe8fb 62%,#8ccf62 62%);color:var(--ink);font:600 16px/1.3 'Baloo 2',system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#edge{position:fixed;left:0;right:0;top:0;height:12px;z-index:30;pointer-events:none;overflow:hidden;color:transparent;background-color:#579eea;-webkit-background-clip:text;background-clip:text}
+@media(display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
+html,body{margin:0;height:100%;overflow:hidden;background-color:#579eea;color:var(--ink);font:600 16px/1.3 'Baloo 2',system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -92,6 +94,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body class="cover">
+<div id="edge" aria-hidden="true">&nbsp;</div>
 <div id="load"><div id="logo">FAC<span>tory</span><em>L'usine à diplômes</em></div><div id="ld"><div id="lt">Réveil des étudiants…</div><div id="lb" role="progressbar" aria-label="Chargement"><i></i></div><button id="play" hidden>Jouer</button></div></div>
 <canvas id="c" aria-label="Campus en 3D. Glisse pour te déplacer, pince pour zoomer, touche une salle pour l'améliorer."></canvas>
 <div id="tags"></div>
@@ -707,9 +710,10 @@ const earn0=v=>{S.m+=v};
 
 /* ================= LUMIÈRE, SAISONS, ÉTAGE ================= */
 const FXN=240,fxG=new T.BufferGeometry(),fxP=new Float32Array(FXN*3);for(let i=0;i<FXN*3;i++)fxP[i]=R()*30;fxG.setAttribute('position',new T.BufferAttribute(fxP,3));const fx=new T.Points(fxG,new T.PointsMaterial({size:5*Math.min(devicePixelRatio,2),sizeAttenuation:false,transparent:true,opacity:.95}));fx.frustumCulled=false;sc.add(fx);
-const cD=new T.Color('#ffedcc'),cE=new T.Color('#ff9a5a'),cN=new T.Color('#7f97ff'),hD=new T.Color('#e4f1ff'),hN=new T.Color('#5a6cc0'),bC=new T.Color();let day=.02;
+const cD=new T.Color('#ffedcc'),cE=new T.Color('#ff9a5a'),cN=new T.Color('#7f97ff'),hD=new T.Color('#e4f1ff'),hN=new T.Color('#5a6cc0'),bC=new T.Color();let day=.02,edT=0,edC='';
 function light(dt){day=(day+dt/300)%1;let n=S.lum==1?0:S.lum==2||bufOn()?.nuit?1:Math.max(0,Math.min(1,.45-1.25*Math.cos(day*2*PI)));const c=uN.value+(n-uN.value)*Math.min(1,dt*2.5);uN.value=dt?c:n;n=uN.value;
   const e=Math.max(0,1-Math.abs(n-.4)*2.6);sun.color.copy(cD).lerp(cN,n).lerp(cE,e*.6);sun.intensity=2.7+(.75-2.7)*n;hemi.color.copy(hD).lerp(hN,n);hemi.intensity=1.75+(.85-1.75)*n;NMAT.opacity=n;PMAT.opacity=n;
+  if((edT-=dt)<=0){edT=.5;const g=bC.set(sc.background).getHex(),k=(s,m)=>Math.round((g>>s&255)*(1-n+n*m)),q=`rgb(${k(16,.1)},${k(8,.3)},${k(0,.55)})`;if(q!=edC){edC=q;$('edge').style.backgroundColor=document.documentElement.style.backgroundColor=document.body.style.backgroundColor=q;document.querySelector('meta[name=theme-color]').content=q}}
   const th=TH[S.th]||TH.ete;fx.visible=!!th.fx&&!calm;if(fx.visible){fx.material.color.set(th.fx);const s=th.snow?1:.6;for(let i=0;i<FXN;i++){fxP[i*3+1]-=dt*(1.6+i%5*.3)*s;fxP[i*3]+=dt*Math.sin(tm+i)*.6;if(fxP[i*3+1]<0){fxP[i*3+1]=16;fxP[i*3]=R()*30;fxP[i*3+2]=R()*30}}fxG.attributes.position.needsUpdate=true;fxG.setDrawRange(0,th.snow?FXN:70);fx.position.set(tgt.x-13,0,tgt.z-13)}}
 function setView(v){view=v;UP.visible=!!v;ROOMS.forEach(r=>{if(r.fl)r.g.visible=!!v});$('l0').classList.toggle('on',!v);$('l1').classList.toggle('on',!!v);if(evR&&!evR.out&&(evR.fl||0)!=v)evB.hidden=true;else if(evR)evB.hidden=false}
 $('l0').onclick=()=>{select(null);setView(0);ui()};$('l1').onclick=()=>{select(null);setView(1);tgt.goal=new T.Vector3(0,0,-2);snd(400,700,.1);ui()};
