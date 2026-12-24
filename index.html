@@ -286,8 +286,11 @@ function tree(b,x,z,s=1,k=0){const q0=TH[S.th]||TH.ete,c=q0.t[k];
 function bush(b,x,z,s=1,fl){const c=(TH[S.th]||TH.ete).t[0];b.sph(x,.18*s,z,.34*s,c[0],{shade:.4,s:[1,.85,1]});b.sph(x+.3*s,.14*s,z+.1*s,.25*s,c[1],{shade:.4});if(fl)for(let i=0;i<5;i++)b.sph(x+(R()-.4)*.6*s,.36*s+R()*.1,z+(R()-.3)*.45*s,.06,fl,{n:6,shade:0})}
 function lampP(b,x,z){b.cyl(x,0,z,.1,.12,'#2d3c63');b.cyl(x,0,z,.035,1.9,'#2d3c63');b.sph(x,1.98,z,.17,'#fff3c4',{shade:.05});b.cyl(x,2.1,z,.16,.07,'#2d3c63',.05)}
 function bench(b,x,z,ry=0){const c=Math.cos(ry),s=Math.sin(ry),q=(dx,dz)=>[x+dx*c+dz*s,z-dx*s+dz*c];for(const dz of[-.12,.08]){const[p,r]=q(0,dz);b.box(p,.28,r,1.2,.06,.15,'#c98548',.02,{ry})}const[p,r]=q(0,-.24);b.box(p,.4,r,1.2,.2,.05,'#c98548',.02,{ry});for(const dx of[-.45,.45]){const[a,e]=q(dx,-.03);b.box(a,0,e,.07,.28,.34,'#2d3c63',.01,{ry})}}
+const BUSH=[[10,3.2,'#f28aa8'],[10.1,-2.4,'#ffc93c'],[10.1,-4.6],[10,-6],[13.2,1.9,'#e8483f'],[15.2,1.9],[17.2,1.9,'#fff'],[13.2,-1.9],[16,-1.9,'#f28aa8']];
 const LAMPS=[[12.4,-1.75],[18.3,-1.75],[18.3,1.75],[12.6,6.2],[9.4,8.8],[.95,8.8],[-8.4,8.8],[20.6,8.8],[9.4,15.3],[.95,15.3],[-8.4,15.3],[.95,17.9],[-8.4,17.9]];
 const cutTree=t=>S.dec.some(d=>Math.hypot(d.x-t[0],d.z-t[1])<(d.r||1)+.75*t[2]);
+const BENCH=[[17.6,4.2,-PI/2],[14.5,-2.2,0]];
+const FIXED=[...BENCH.map(e=>[e[0],e[1],.8]),...BUSH.map(e=>[e[0]+.12,e[1]+.04,.55]),...LAMPS.map(e=>[e[0],e[1],.3])];const onFixed=(x,z,q)=>FIXED.some(e=>Math.hypot(e[0]-x,e[1]-z)<q+e[2]);
 let GND;
 function ground(){ const g=new B(),th=TH[S.th]||TH.ete;g.shade=0;
   g.box(0,-.4,0,150,.4,150,th.g[0],0);
@@ -301,9 +304,9 @@ function ground(){ const g=new B(),th=TH[S.th]||TH.ete;g.shade=0;
   // fontaine
   g.cyl(15.3,0,4.2,1.5,.32,'#efe3cb',1.5,{n:28});g.cyl(15.3,.26,4.2,1.25,.08,'#59c3e2',1.25,{n:28,shade:0});g.cyl(15.3,.2,4.2,.2,.75,'#efe3cb',.13);g.cyl(15.3,.9,4.2,.22,.14,'#efe3cb',.55);g.cyl(15.3,1.03,4.2,.45,.03,'#8fdcf0',.45,{shade:0});
   TREES.forEach(t=>{if(!cutTree(t))tree(g,t[0],t[1],t[2],t[3])});
-  [[10,3.2,'#f28aa8'],[10.1,-2.4,'#ffc93c'],[10.1,-4.6],[10,-6],[13.2,1.9,'#e8483f'],[15.2,1.9],[17.2,1.9,'#fff'],[13.2,-1.9],[16,-1.9,'#f28aa8']].forEach(e=>bush(g,e[0],e[1],1,e[2]));
+  BUSH.forEach(e=>bush(g,e[0],e[1],1,e[2]));
   LAMPS.forEach(e=>lampP(g,...e));
-  bench(g,17.6,4.2,-PI/2);bench(g,14.5,-2.2,0);
+  BENCH.forEach(e=>bench(g,...e));
   // vélos
   for(let i=0;i<4;i++){const z=-5+i*.5,c=TP[i*2%9];for(const s of[-1,1])g.add(new T.TorusGeometry(.2,.035,6,14),12.9+s*.3,.24,z-.4,'#2b2b38');g.box(12.9,.3,z-.4,.5,.05,.05,c,.01);g.box(12.72,.3,z-.4,.05,.3,.05,c,.01);g.box(13.14,.3,z-.4,.05,.34,.05,c,.01);g.box(12.72,.58,z-.4,.18,.05,.09,'#2b2b38',.01)}
   if(GND){sc.remove(GND);GND.geometry.dispose()}GND=g.mesh();sc.add(GND);sc.background=new T.Color(th.kind=='moon'?'#14162e':th.g[0])}
@@ -691,7 +694,7 @@ function mkDec(id){const d=DEC.find(q=>q.id==id),b=new B(),g=new B();g.shade=0;d
 function setDec(){CH=null;DG.children.slice().forEach(c=>{DG.remove(c);c.traverse(m=>m.geometry?.dispose())});for(const d of S.dec){d.r??=rad(d.i);const o=mkDec(d.i);o.position.set(d.x,.02,d.z);o.rotation.y=d.a||0;DG.add(o)}}
 const rad=i=>DEC.find(q=>q.id==i).r;
 /* cherche la meilleure place libre : au bord des allées, le plus près possible de l'entrée */
-function spot(id){const q=rad(id);let b=null,bs=1e9;for(let x=-18;x<20;x+=.55)for(let z=-13;z<26;z+=.55){if(blocked(x,z,q+.05)||S.dec.some(d=>Math.hypot(d.x-x,d.z-z)<q+(d.r||1)+.35))continue;const edge=blocked(x,z,q+.75)?0:3,sc=Math.hypot(x-13.5,z-.5)+edge+Math.abs(Math.sin(x*7+z*13))*.8;if(sc<bs){bs=sc;b=[x,z]}}return b}
+function spot(id){const q=rad(id);let b=null,bs=1e9;for(let x=-18;x<20;x+=.55)for(let z=-13;z<26;z+=.55){if(blocked(x,z,q+.05)||onFixed(x,z,q)||S.dec.some(d=>Math.hypot(d.x-x,d.z-z)<q+(d.r||1)+.35))continue;const edge=blocked(x,z,q+.75)?0:3,sc=Math.hypot(x-13.5,z-.5)+edge+Math.abs(Math.sin(x*7+z*13))*.8;if(sc<bs){bs=sc;b=[x,z]}}return b}
 function addDec(id){const d=DEC.find(q=>q.id==id),c=decC(d);if(S.m<c){snd(180,120,.12);return dlg(`<h2>${d.n}</h2><p>Il te manque ${eur(c-S.m)}.</p>`)}const p=spot(id);if(!p)return dlg('<h2>Campus complet</h2><p>Plus un centimètre de pelouse. Range une déco pour faire de la place.</p>');
   S.m-=c;ct('dec');const o={i:id,x:+p[0].toFixed(2),z:+p[1].toFixed(2),a:id=='banc'?0:R()*.8-.4,r:d.r},cutT=TREES.some(t=>Math.hypot(o.x-t[0],o.z-t[1])<o.r+.75*t[2]);S.dec.push(o);if(cutT)ground();setDec();const g=DG.children[DG.children.length-1];g.pop=1;
   openPan();setView(0);span=Math.min(span,W<H?14:24);tgt.goal=new T.Vector3(o.x,0,o.z);setTimeout(()=>{burst(o.x,.8,o.z,40);floatT(`+${d.p} % de gains`,o.x,2.2,o.z)},350);fan();ui();save()}
@@ -860,13 +863,14 @@ let prs=0;$('pan').addEventListener('pointerdown',()=>prs=1);for(const x of['poi
 $('prow').onclick=()=>{const r=sel;openPan('profs')};
 if('serviceWorker'in navigator&&/github\.io$|^localhost$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 function boot(){ready=1;if(S.tu<99)return;setTimeout(()=>{if($('away').hidden)daily();else{const o=$('awb').onclick;$('awb').onclick=()=>{o();daily()}}},700)}
+{let mv=0;for(const d of S.dec.slice()){d.r??=rad(d.i);if(!onFixed(d.x,d.z,d.r-.05)&&!blocked(d.x,d.z,d.r-.2))continue;S.dec.splice(S.dec.indexOf(d),1);const p=spot(d.i);if(p)[d.x,d.z]=p;S.dec.push(d);mv=1}if(mv)ground()}/* replace les décos mal posées des anciennes parties */
 setDec();
 
 fit(1);const gone=(Date.now()-S.t)/1e3;
 for(let i=0;i<9;i++)spawn(10+i*1.7);for(let i=0;i<260;i++)sim(.05);S.m=Math.max(S.m-0,0);
 await step(1);if(!window.TEST){$('lb').hidden=true;$('lt').hidden=true;$('play').hidden=false;await new Promise(r=>$('play').onclick=r);fan()}
 document.body.classList.remove('cover');ren.setPixelRatio(Math.min(devicePixelRatio,2));fit();ui();draw(0);$('load').style.opacity=0;$('load').style.pointerEvents='none';setTimeout(()=>$('load').remove(),500);away(gone);boot();
-if(window.TEST)window.G={addDec,newTasks,chk,goTask,tuto,skipTu:()=>{S.tu=99;$('tr').hidden=$('tb').hidden=true},T,B,body,leg,guy,SK,HR,PT,sc,ren,GLOW,tick,special,event_,mini,prestige,daily,dlg,TH,FCS,recruit,PROFS,DEC,openPan,setView,light,setDec,ground,house,S,ROOMS,sim,draw,ui,select,incident,build,upgrade,tgt,kids,ren,setSpan:v=>span=v,room};else requestAnimationFrame(t=>{last=t;loop(t)});
+if(window.TEST)window.G={FIXED,FAB,blocked,TREES,addDec,newTasks,chk,goTask,tuto,skipTu:()=>{S.tu=99;$('tr').hidden=$('tb').hidden=true},T,B,body,leg,guy,SK,HR,PT,sc,ren,GLOW,tick,special,event_,mini,prestige,daily,dlg,TH,FCS,recruit,PROFS,DEC,openPan,setView,light,setDec,ground,house,S,ROOMS,sim,draw,ui,select,incident,build,upgrade,tgt,kids,ren,setSpan:v=>span=v,room};else requestAnimationFrame(t=>{last=t;loop(t)});
 </script>
 </body>
 </html>
